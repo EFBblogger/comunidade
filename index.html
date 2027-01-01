@@ -27,6 +27,7 @@ a{color:inherit;text-decoration:none}
 .tabs a{flex:1 0 auto;text-align:center;padding:8px 9px;color:var(--mut);font-weight:700;font-size:13px;border-bottom:3px solid transparent;white-space:nowrap}
 .tabs a.on{color:var(--gold);border-color:var(--gold)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:block}
+.card[hidden]{display:none}
 .card h2,.card h3{font-size:16px;margin-bottom:6px}
 .sub{color:var(--mut);font-size:12.5px}
 .row{display:flex;align-items:center;gap:8px}
@@ -321,6 +322,12 @@ var E = (function(){
     return legs===2 ? first.concat(first.map(function(m){ return {r:m.r, leg:2, h:m.a, a:m.h}; })) : first;
   };
 
+  /* Só para mostrar o campeonato antigo em dois turnos (4 jogos por confronto). Não há como criar outro. */
+  E.turns = function(t){ return t.groupLegs===4 ? 2 : 1; };
+  E.legName = function(t, m){
+    var side=(m.leg||1)%2===0 ? 'volta' : 'ida';
+    return E.turns(t)===2 ? ((m.leg||1)>2?2:1)+'º turno · '+side : t.groupLegs===2 ? side : '';
+  };
   E.hasGroups = function(t){ return t.format !== 'mm'; };
   E.hasKO = function(t){ return t.format !== 'pc'; };
   E.nGroups = function(t){ return t.format==='gm' ? Math.max(1, t.groups||1) : t.format==='cc' ? 2 : 1; };
@@ -533,7 +540,7 @@ var E = (function(){
     (t.matches||[]).slice().sort(function(a,b){ return (a.leg||1)-(b.leg||1) || (a.r||0)-(b.r||0); }).forEach(function(m){
       var o=E.outcome(m,t.woGoals); if (!o) return;
       var fase = t.format==='cc' ? 'Chaves cruzadas' : E.nGroups(t)>1 ? 'Grupo '+String.fromCharCode(65+m.g) : t.format==='gm' ? 'Grupo' : 'Pontos corridos';
-      out.push({h:m.h,a:m.a,o:o,wo:m.wo||'',stage:fase+' · Rodada '+m.r+(t.groupLegs===2?(m.leg===2?' · volta':' · ida'):''),pens:null});
+      out.push({h:m.h,a:m.a,o:o,wo:m.wo||'',stage:fase+' · Rodada '+m.r+(E.legName(t,m)?' · '+E.legName(t,m):''),pens:null});
     });
     var k=E.ko(t); if (!k) return out;
     var ties=[]; k.rounds.forEach(function(r,i){ r.forEach(function(x){ ties.push({x:x, name:E.roundName(r.length), last:i===k.rounds.length-1}); }); });
@@ -1198,6 +1205,89 @@ var Cloud = (function(){
 
 var DB = S.cloud ? Cloud : Local;
 
+/* Registro (uma única vez) de um campeonato antigo. Não cria formato novo: só grava o que já foi jogado. */
+var REGISTRO = {
+  id:'t-liga-elite-2026-2', name:'LIGA ELITE 2026 - 2ª EDIÇÃO',
+  /* nome, estado e outros nomes que a pessoa já pode ter no cadastro */
+  players:[["MASSIMO", "PA"], ["MICKEY", "BA"], ["TIARLES", "RJ"], ["ERASMO", "SP"], ["MARCOS", "SP"], ["MATHEUS", "PA"], ["CALANGO", "CE", "cleber felix", "cleber"], ["TEXUGO", "ES", "lord", "nato"]],
+  /* [perna (1-2 = 1º turno, 3-4 = 2º), rodada, mandante, gols, gols, visitante] */
+  games:[[1,1,2,11,6,5],[1,1,4,3,0,7],[1,1,3,6,14,1],[1,1,6,2,8,0],[1,2,5,6,5,4],[1,2,1,10,2,2],[1,2,7,9,5,6],[1,2,0,7,4,3],[1,3,1,8,9,5],[1,3,6,2,8,4],[1,3,2,8,3,0],[1,3,3,4,1,7],[1,4,5,8,11,6],[1,4,0,6,9,1],[1,4,4,6,10,3],[1,4,7,7,3,2],[1,5,0,8,3,5],[1,5,3,6,5,6],[1,5,1,6,4,7],[1,5,2,8,4,4],[1,6,5,3,9,3],[1,6,7,5,8,0],[1,6,6,6,8,2],[1,6,4,4,9,1],[1,7,7,8,1,5],[1,7,2,6,2,3],[1,7,0,3,4,4],[1,7,1,10,6,6],[2,1,5,4,2,2],[2,1,7,0,3,4],[2,1,1,7,6,3],[2,1,0,5,4,6],[2,2,4,5,4,5],[2,2,2,2,5,1],[2,2,6,7,8,7],[2,2,3,5,12,0],[2,3,5,3,6,1],[2,3,4,6,8,6],[2,3,0,3,11,2],[2,3,7,6,14,3],[2,4,6,6,6,5],[2,4,1,6,8,0],[2,4,3,7,7,4],[2,4,2,7,4,7],[2,5,5,7,8,0],[2,5,6,3,7,3],[2,5,7,2,11,1],[2,5,4,6,5,2],[2,6,3,7,4,5],[2,6,0,9,6,7],[2,6,2,16,4,6],[2,6,1,8,5,4],[2,7,5,5,8,7],[2,7,3,5,4,2],[2,7,4,6,8,0],[2,7,6,4,8,1],[3,1,1,5,3,5],[3,1,4,0,3,0],[3,1,3,10,3,7],[3,1,6,4,11,2],[3,2,5,3,0,4],[3,2,7,10,4,1],[3,2,0,9,1,6],[3,2,2,6,8,3],[3,3,7,0,3,5],[3,3,6,3,0,4],[3,3,1,10,5,2],[3,3,3,5,9,0],[3,4,5,0,0,6],[3,4,2,3,0,7],[3,4,4,0,3,3],[3,4,0,5,8,1],[3,5,2,5,3,5],[3,5,3,5,5,6],[3,5,7,0,3,0],[3,5,1,0,3,4],[3,6,5,5,9,3],[3,6,0,9,8,2],[3,6,6,6,8,1],[3,6,4,3,0,7],[3,7,0,5,4,5],[3,7,1,8,6,3],[3,7,2,9,7,4],[3,7,7,0,3,6],[4,1,5,1,9,1],[4,1,0,3,0,4],[4,1,7,4,3,3],[4,1,2,8,6,6],[4,2,4,0,3,5],[4,2,1,5,6,7],[4,2,6,2,4,0],[4,2,3,7,10,2],[4,3,5,3,0,7],[4,3,4,0,3,6],[4,3,2,3,0,1],[4,3,0,9,5,3],[4,4,6,0,0,5],[4,4,7,0,3,2],[4,4,3,3,0,4],[4,4,1,6,6,0],[4,5,5,5,4,2],[4,5,6,7,4,3],[4,5,0,3,0,7],[4,5,4,3,0,1],[4,6,3,6,2,5],[4,6,2,5,8,0],[4,6,1,7,4,6],[4,6,7,0,3,4],[4,7,5,5,8,0],[4,7,3,8,6,1],[4,7,4,7,8,2],[4,7,6,3,0,7]],
+  /* final: gols de MASSIMO x ERASMO na ida e na volta */
+  finalists:[0,3], final:[[7,10],[12,5]],
+  info:'Dois turnos, cada um em ida e volta, somados numa tabela só.\n1º turno: MICKEY campeão. 2º turno: MASSIMO campeão.\nFinal: MASSIMO x ERASMO.'
+};
+
+function registroCard(){
+  if (S.tournaments[REGISTRO.id]) return '';
+  return '<div class="card"><div class="sec">Campeonato antigo para registrar</div><h3>'+h(REGISTRO.name)+'</h3><p class="sub">Dois turnos e final, com todos os placares. Aparece só para o ADM e some depois de registrado.</p><button class="pri full" data-act="registrar">📥 Registrar</button></div>';
+}
+/* quem já está cadastrado: mesmo nome (de preferência no mesmo estado); senão, fica para cadastrar */
+function registroAchar(p){
+  var nomes=[p[0]].concat(p.slice(2)).map(norm);
+  for (var i=0;i<nomes.length;i++){
+    var l=vals(S.players).filter(function(z){ return norm(z.name)===nomes[i]; });
+    var mesmo=l.filter(function(z){ return z.uf===p[1]; });
+    if (mesmo.length) return mesmo[0].id;
+    if (l.length===1) return l[0].id;
+  }
+  return '';
+}
+/* o último campeonato da liga serve de modelo (jogo, plataforma, se conta para subir de TOP) */
+function registroModelo(lid){ return tournsOf(lid).sort(function(a,b){ return (b.created||0)-(a.created||0); })[0]||{}; }
+function registrarAbrir(){
+  var ligas=vals(S.leagues).sort(function(a,b){ return a.name.localeCompare(b.name,'pt-BR'); });
+  var liga=ligas.filter(function(g){ return /elite/.test(norm(g.name)); })[0];
+  var todos=vals(S.players).sort(function(a,b){ return fullNick(a).localeCompare(fullNick(b),'pt-BR'); });
+  var linhas=REGISTRO.players.map(function(p,i){
+    var sel=registroAchar(p);
+    return '<label>'+h(p[0]+' - '+p[1])+'</label><select data-rp="'+i+'">'+opts([['','➕ Cadastrar novo (TOP 3)']].concat(todos.map(function(z){ return [z.id,fullNick(z)]; })),sel)+'</select>';
+  }).join('');
+  modal('<h3>Registrar '+h(REGISTRO.name)+'</h3><label>Liga</label><select id="rl">'+opts([['','— escolha a liga —']].concat(ligas.map(function(g){ return [g.id,g.name]; })),liga?liga.id:'')+'</select>'+
+    '<label>Competição (define os pontos por posição)</label><select id="rc"></select>'+
+    '<div class="sec mt">Confira quem é quem</div>'+linhas+
+    '<label class="check mt"><input type="checkbox" id="rpr"> Conta para subir de TOP</label>'+
+    '<div class="acts"><button data-x>Cancelar</button><button class="pri" data-y>Registrar</button></div>',function(m){
+    function comps(){ var lid=$('#rl',m).value; $('#rc',m).innerHTML=lid?compOptions(lid):''; $('#rpr',m).checked=registroModelo(lid).promo!==false; }
+    comps(); $('#rl',m).onchange=comps;
+    $('[data-x]',m).onclick=closeModal;
+    $('[data-y]',m).onclick=function(){
+      var lid=$('#rl',m).value; if (!lid) return toast('Escolha a liga.');
+      var comp=$('#rc',m).value; if (!comp) return toast('Essa liga não tem competição.');
+      var ids=$$('[data-rp]',m).map(function(s){ return s.value; });
+      var usados=ids.filter(Boolean);
+      if (usados.some(function(x,i){ return usados.indexOf(x)!==i; })) return toast('O mesmo jogador foi escolhido duas vezes.');
+      var promo=$('#rpr',m).checked; closeModal(); registrarGravar(lid,comp,ids,promo);
+    };
+  });
+}
+function registroMontar(lid, comp, ids, promo){
+  var mod=registroModelo(lid);
+  var t={id:REGISTRO.id, created:Date.now(), name:REGISTRO.name, game:mod.game||GAMES[0], platform:mod.platform||'SNES', leagueId:lid, compId:comp,
+    format:'pcm', total:ids.length, groups:2, qualify:2, groupLegs:4, seeding:'bw1', koLegs:2, finalLegs:2, third:false, woPenalty:0, woGoals:0, draw:'none', info:REGISTRO.info, cat:'', serieB:false, promo:promo, adjust:[], tb:{},
+    parts:REGISTRO.players.map(function(p,i){ return {pid:ids[i], teamId:'uf:'+p[1], group:0}; }),
+    matches:REGISTRO.games.map(function(g,i){ return {id:'g0-'+i, g:0, leg:g[0], r:g[1], h:ids[g[2]], a:ids[g[5]], hg:g[3], ag:g[4]}; })};
+  var a=ids[REGISTRO.finalists[0]], b=ids[REGISTRO.finalists[1]], res={};
+  REGISTRO.final.forEach(function(s,i){ res['0-0-'+(i+1)]={pa:a, pb:b, ag:s[0], bg:s[1]}; });
+  t.ko={slots:[a,b], res:res, pens:{}, adv:{}};
+  return t;
+}
+function registrarGravar(lid, comp, ids, promo){
+  if (S.tournaments[REGISTRO.id]) return toast('Esse campeonato já está registrado.');
+  var novos={};
+  REGISTRO.players.forEach(function(p,i){
+    if (ids[i]) return;
+    var o={id:uid('p'), name:p[0], uf:p[1], cc:'', top:3, active:true, fan:''};
+    ids[i]=o.id; novos[o.id]=function(cur){ return cur||o; };
+  });
+  var t=registroMontar(lid,comp,ids,promo);
+  toast('Registrando...');
+  (Object.keys(novos).length?DB.updateMany('players',novos):Promise.resolve())
+    .then(function(){ return DB.update('tournaments',REGISTRO.id,stampDone(function(cur){ return cur||t; })); })
+    .then(function(){ _lv=null; return joinLeague(lid,ids); })
+    .then(function(){ toast('Campeonato registrado!'); go('/t/'+REGISTRO.id); })
+    .catch(function(e){ toast('Não salvou: '+e.message); });
+}
+
 /* Avatares: desenho original montado por partes, camisa no estilo do time (sem escudo) */
 var AV = {
   skin:[['branca','Branca','#f7d2b4'],['rosada','Branca rosada','#efb99a'],['asiatica','Asiática','#eec693'],['morena','Morena','#cf9466'],['parda','Parda','#ad7449'],['indigena','Indígena','#b96f45'],['negra','Negra','#80502f'],['retinta','Negra retinta','#573522']],
@@ -1747,6 +1837,7 @@ function joinLeague(lid, ids){
 function pageHome(){
   var l=vals(S.leagues).sort(function(a,b){ return a.name.localeCompare(b.name,'pt-BR'); });
   var html=hero()+homeTabs('l');
+  if (isAdm()) html+=registroCard();
   html+=l.map(function(g){
     var ts=tournsOf(g.id), n=ts.filter(function(t){ return (t.matches||[]).length||t.ko; }).filter(function(t){ return !E.finished(t); }).length;
     return '<a class="card" href="#/liga/'+g.id+'"><div class="row"><img class="llogo" src="'+h(g.logo||LOGO)+'" alt=""><div class="grow"><h3>'+h(g.name)+'</h3><div class="sub">'+membersOf(g).length+' jogadores · '+ts.length+(ts.length===1?' campeonato':' campeonatos')+(n?' · '+n+' em andamento':'')+'</div></div><span style="font-size:22px">›</span></div></a>';
@@ -2199,9 +2290,10 @@ function groupMatch(t,m){
 }
 function table(t,g){
   var rows=E.standings(t,g), q=t.format==='pc'?1:E.perGroup(t);
+  var finalistas=E.turns(t)===2&&t.ko?t.ko.slots:null;
   return '<div class="scroll"><table><tr><th class="nm">#  Classificação</th><th>P</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th></tr>'+rows.map(function(r,i){
     var l=label(t,r.pid);
-    return '<tr class="'+(i<q?'q':'')+'"><td class="nm pos"><div class="row" data-act="perfil" data-id="'+r.pid+'"><span style="width:18px">'+(i+1)+'º</span>'+ico(l.t)+'<div><b>'+nameH(r.pid)+'</b><small>'+h(l.b)+'</small></div></div></td><td class="pts">'+r.P+'</td><td>'+r.J+'</td><td>'+r.V+'</td><td>'+r.E+'</td><td>'+r.D+'</td><td>'+r.GP+'</td><td>'+r.GC+'</td><td>'+r.SG+'</td></tr>';
+    return '<tr class="'+((finalistas?finalistas.indexOf(r.pid)>=0:i<q)?'q':'')+'"><td class="nm pos"><div class="row" data-act="perfil" data-id="'+r.pid+'"><span style="width:18px">'+(i+1)+'º</span>'+ico(l.t)+'<div><b>'+nameH(r.pid)+'</b><small>'+h(l.b)+'</small></div></div></td><td class="pts">'+r.P+'</td><td>'+r.J+'</td><td>'+r.V+'</td><td>'+r.E+'</td><td>'+r.D+'</td><td>'+r.GP+'</td><td>'+r.GC+'</td><td>'+r.SG+'</td></tr>';
   }).join('')+'</table></div><div class="legend">P: Pontos · J: Jogos · V: Vitórias · E: Empates · D: Derrotas · GP: Gols pró · GC: Gols sofridos · SG: Saldo</div>';
 }
 /* Funil: acha os jogos de um ou dois jogadores (grupos, pontos corridos e chaves cruzadas; mata-mata não tem) */
@@ -2221,15 +2313,20 @@ function matchesBlock(t,key,ms){
   var bar=fltBar(key,ids,f);
   if (f){
     var found=ms.filter(function(m){ return (!f.a||m.h===f.a||m.a===f.a) && (!f.b||m.h===f.b||m.a===f.b); }).sort(function(x,y){ return (x.leg||1)-(y.leg||1) || x.r-y.r; });
-    var two=ms.some(function(m){return m.leg===2;});
-    return bar+(found.length?found.map(function(m){ return '<div class="fround">Rodada '+m.r+(two?(m.leg===2?' · Volta':' · Ida'):'')+'</div>'+groupMatch(t,m); }).join(''):'<p class="sub center">Esses dois não se enfrentam nesta fase.</p>');
+    return bar+(found.length?found.map(function(m){ var n=E.legName(t,m); return '<div class="fround">Rodada '+m.r+(n?' · '+n:'')+'</div>'+groupMatch(t,m); }).join(''):'<p class="sub center">Esses dois não se enfrentam nesta fase.</p>');
   }
-  var rounds=ms.reduce(function(a,m){ return Math.max(a,m.r); },1), legs=ms.some(function(m){return m.leg===2;})?2:1;
+  var legs=ms.reduce(function(a,m){ return Math.max(a,m.leg||1); },1);
   var pend=ms.filter(function(m){return !E.played(m);})[0];
-  var r=Math.min(UI.round[key]||(pend?pend.r:1),rounds), leg=Math.min(UI.leg[key]||(pend?pend.leg:1),legs);
+  var leg=Math.min(UI.leg[key]||(pend?pend.leg:1),legs);
+  /* só as rodadas que existem neste lado (a volta pode começar na rodada 8, por exemplo) */
+  var rs=ms.filter(function(m){ return (m.leg||1)===leg; }).map(function(m){ return m.r; })
+    .filter(function(v,i,a){ return a.indexOf(v)===i; }).sort(function(a,b){ return a-b; });
+  var r=UI.round[key]||(pend?pend.r:rs[0]), i=rs.indexOf(r);
+  if (i<0){ i=0; r=rs[0]; }
   UI.round[key]=r; UI.leg[key]=leg;
-  return bar+(legs===2?'<div class="seg"><button class="'+(leg===1?'on':'')+'" data-act="leg" data-k="'+key+'" data-v="1">Mandante (ida)</button><button class="'+(leg===2?'on':'')+'" data-act="leg" data-k="'+key+'" data-v="2">Visitante (volta)</button></div>':'')+
-    '<div class="nav"><button class="sm" data-act="rnd" data-k="'+key+'" data-v="'+(r>1?r-1:rounds)+'">‹</button><span>Rodada '+r+' de '+rounds+'</span><button class="sm" data-act="rnd" data-k="'+key+'" data-v="'+(r<rounds?r+1:1)+'">›</button></div>'+
+  var nomes=legs>2?['1º ida','1º volta','2º ida','2º volta']:['Mandante (ida)','Visitante (volta)'];
+  return bar+(legs>1?'<div class="seg">'+nomes.slice(0,legs).map(function(n,j){ return '<button class="'+(leg===j+1?'on':'')+'" data-act="leg" data-k="'+key+'" data-v="'+(j+1)+'">'+n+'</button>'; }).join('')+'</div>':'')+
+    '<div class="nav"><button class="sm" data-act="rnd" data-k="'+key+'" data-v="'+rs[(i+rs.length-1)%rs.length]+'">‹</button><span>Rodada '+r+' de '+rs[rs.length-1]+'</span><button class="sm" data-act="rnd" data-k="'+key+'" data-v="'+rs[(i+1)%rs.length]+'">›</button></div>'+
     ms.filter(function(m){ return m.r===r && m.leg===leg; }).map(function(m){ return groupMatch(t,m); }).join('');
 }
 function viewSeg(key){ var v=UI.gview[key]||'c'; return '<div class="seg"><button class="'+(v==='c'?'on':'')+'" data-act="gv" data-k="'+key+'" data-v="c">Classificação</button><button class="'+(v==='p'?'on':'')+'" data-act="gv" data-k="'+key+'" data-v="p">Partidas</button></div>'; }
@@ -2281,7 +2378,7 @@ function koView(t){
 }
 function pending(t){
   var out=[];
-  (t.matches||[]).forEach(function(m){ if (!E.played(m)) out.push({h:m.h,a:m.a,w:(t.format==='gm'?'Grupo '+GL[m.g]+' · ':'')+'Rodada '+m.r+(t.groupLegs===2?(m.leg===1?' (ida)':' (volta)'):'')}); });
+  (t.matches||[]).forEach(function(m){ if (!E.played(m)) out.push({h:m.h,a:m.a,w:(t.format==='gm'?'Grupo '+GL[m.g]+' · ':'')+'Rodada '+m.r+(E.legName(t,m)?' ('+E.legName(t,m)+')':'')}); });
   var k=E.ko(t);
   if (k){ var all=[].concat.apply([],k.rounds).map(function(x){ return [x,E.roundName(k.rounds[+x.key.split('-')[0]].length)]; }); if (k.third) all.push([k.third,'Terceiro lugar']);
     all.forEach(function(p){ var x=p[0]; if (x.bye||x.done||!x.a||!x.b) return; x.res.forEach(function(s,i){ if (!s) out.push({h:i?x.b:x.a,a:i?x.a:x.b,w:p[1]+(x.legs===2?(i?' (volta)':' (ida)'):'')}); }); }); }
@@ -2591,6 +2688,7 @@ function buildKO(t){
   if (t.ko && Object.keys(t.ko.res).length) ask('Refazer o chaveamento apaga os resultados do mata-mata.',make); else make();
 }
 var ACT = {
+  registrar:function(){ registrarAbrir(); },
   go:function(d){ go(d.to); },
   share:function(d){ share(d.to,'Comunidade ISS'); },
   tshare:function(d){ var t=S.tournaments[d.t]; if (t) share('/c/'+slug(t.name)+'/'+t.id, t.name, '🏆 '+t.name+' - acompanhe a competição:'); },
