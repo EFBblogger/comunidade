@@ -2506,12 +2506,17 @@ function manageView(t){
 /* ---------- ranking ---------- */
 function rankTable(rows, title, global){
   if (!rows.length) return '<div class="card center sub">Ainda não há jogos neste Ranking.</div>';
-  return '<div class="card"><div class="sec">'+title+'</div><div class="scroll"><table><tr><th class="nm">#  Jogador</th><th>Total</th><th>🥇</th><th>🥈</th><th>🥉</th><th>C</th>'+(global?'<th>Ligas</th>':'')+'<th>Pts jogos</th><th>Pts posição</th>'+(global?'<th>Títulos sem tabela</th>':'')+'<th>Ajuste</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>%</th></tr>'+rows.map(function(r,i){
+  return '<div class="card"><div class="sec">'+title+'</div><div class="scroll"><table><tr><th class="nm">#  Jogador</th><th>Total</th>'+(global?'<th>Títulos sem tabela</th>':'')+'<th>🥇</th><th>🥈</th><th>🥉</th><th>C</th>'+(global?'<th>Ligas</th>':'')+'<th>Pts jogos</th><th>Pts posição</th><th>Ajuste</th><th>J</th><th>V</th><th>E</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>%</th></tr>'+rows.map(function(r,i){
     var p=S.players[r.pid]||{};
-    return '<tr><td class="nm"><div class="row" data-act="perfil" data-id="'+r.pid+'"><span style="width:22px">'+(i+1)+'º</span>'+avatar(r.pid,30)+'<div><b>'+nameH(r.pid)+'</b><small class="nivel">'+(levelOf(r.pid)?topName(levelOf(r.pid)).replace(' (','<br>('):'')+'</small></div></div></td><td class="pts">'+r.total+'</td><td>'+r.ouro+'</td><td>'+r.prata+'</td><td>'+r.bronze+'</td><td>'+r.C+'</td>'+(global?'<td>'+r.L+'</td>':'')+'<td>'+r.pj+'</td><td>'+r.pp+'</td>'+(global?'<td>'+r.ex+'</td>':'')+'<td>'+r.adj+'</td><td>'+r.J+'</td><td>'+r.V+'</td><td>'+r.E+'</td><td>'+r.D+'</td><td>'+r.GP+'</td><td>'+r.GC+'</td><td>'+r.SG+'</td><td>'+r.pct+'%</td></tr>';
+    return '<tr><td class="nm"><div class="row" data-act="perfil" data-id="'+r.pid+'"><span style="width:22px">'+(i+1)+'º</span>'+avatar(r.pid,30)+'<div><b>'+nameH(r.pid)+'</b><small class="nivel">'+(levelOf(r.pid)?topName(levelOf(r.pid)).replace(' (','<br>('):'')+'</small></div></div></td><td class="pts">'+r.total+'</td>'+(global?'<td>'+r.ex+'</td>':'')+'<td>'+r.ouro+'</td><td>'+r.prata+'</td><td>'+r.bronze+'</td><td>'+r.C+'</td>'+(global?'<td>'+r.L+'</td>':'')+'<td>'+r.pj+'</td><td>'+r.pp+'</td><td>'+r.adj+'</td><td>'+r.J+'</td><td>'+r.V+'</td><td>'+r.E+'</td><td>'+r.D+'</td><td>'+r.GP+'</td><td>'+r.GC+'</td><td>'+r.SG+'</td><td>'+r.pct+'%</td></tr>';
   }).join('')+'</table></div><div class="legend">C: campeonatos disputados · Total = pontos dos jogos + pontos por posição + '+(global?'títulos sem tabela + ':'')+'ajustes · Arraste para o lado para ver tudo.</div></div>';
 }
 /* Ranking global: soma de todas as ligas, com todos os filiados (mesmo sem jogo ainda) */
+function titulosResumo(){
+  var l=titulos(); if (!l.length) return '';
+  var pts=l.reduce(function(a,x){ return a+(EXTRA[x.cat]||0); },0), sem=l.filter(function(x){ return !x.cat; }).length;
+  return '<p class="sub center" style="margin-bottom:8px">✔ Inclui <b>'+l.length+'</b> títulos sem tabela = <b>'+pts+'</b> pontos (A 80 · B 30 · C 10)'+(sem?' · '+sem+' ainda sem classe':'')+'</p>';
+}
 function historical(){
   var by={}, K=['C','total','pj','pp','ex','adj','J','V','E','D','GP','GC','SG','ouro','prata','bronze'];
   function zero(pid){ var x={pid:pid,L:0,pct:0}; K.forEach(function(k){ x[k]=0; }); return x; }
@@ -2540,7 +2545,7 @@ function leagueRankBody(g){
   return sel+rankTable(E.ranking(g,vals(S.tournaments),UI.comp||null),'Ranking '+h(g.name))+adj;
 }
 function pageRanking(){
-  return hero()+homeTabs('r')+'<p class="sub center" style="margin-bottom:8px">Pontos de todos os participantes em todas as ligas. O Ranking de cada liga continua dentro dela.</p><div class="center" style="margin-bottom:10px"><button class="sm" data-act="share" data-to="/rankings">🔗 Link do Ranking Global</button></div>'+premioCard()+premiadosCard()+rankTable(historical(),'🌎 Ranking Global',true);
+  return hero()+homeTabs('r')+'<p class="sub center" style="margin-bottom:8px">Pontos de todos os participantes em todas as ligas. O Ranking de cada liga continua dentro dela.</p><div class="center" style="margin-bottom:10px"><button class="sm" data-act="share" data-to="/rankings">🔗 Link do Ranking Global</button></div>'+titulosResumo()+(isAdm()?campeoesCard():'')+premioCard()+premiadosCard()+rankTable(historical(),'🌎 Ranking Global',true);
 }
 
 /* ---------- confrontos ---------- */
@@ -2749,6 +2754,7 @@ function render(){
   if (a==='new'||a==='edit') formSync();
   maybeCelebrate(a,p[1]);
   if (!a || a==='rankings') maybePremio();
+  if (S.ready && isAdm()) setTimeout(consertarCampeoes,0);
   if (a==='adm' && S.role==='owner') loadAdmins();
   if (fk){ var el=$('[data-k="'+fk+'"]'); if (el){ el.focus(); if (fv!==null) el.value=fv; } }
 }
@@ -3277,7 +3283,6 @@ Object.assign(ACT,{
   premiar:function(){ ask('Entregar a Bola de Ouro e a Chuteira de Ouro de <b>'+temporada()+'</b>? Vai para quem está na frente <b>agora</b>. Já lançou tudo o que faltava?',premiarAgora,'Entregar'); },
   premiover:function(d){ festaPremio(+d.ano,'bola'); },
   premiorefaz:function(d){ ask('Desfazer a entrega de '+d.ano+'? Depois dá para entregar de novo.',function(){ save('banners','premio_'+d.ano,function(){ return null; },'Entrega desfeita'); }); },
-  corrigir:function(){ corrigirTitulos(); },
   tregra:function(d){
     mudarTitulos(semRegra(S.leagues[d.l]).map(function(x){ return {lid:d.l,id:x.id}; }),function(x){ x.cat=campeaoClasse(x.name); }).then(function(){ toast('Classes aplicadas'); });
   },
@@ -3320,19 +3325,19 @@ var TROFEUS_LIB=[["fbiss", "FBISS - SÉRIE A", "data:image/webp;base64,UklGRso2A
 var CAMPEOES = {
   /* chave: [nome, estado, país, TOP para quem ainda não é cadastrado, outros nomes] */
   quem:{
-    mickey:['MICKEY','BA','',3,['gledson','gledson marcio']], fabricio:['FABRICIO','','',3,[]],
-    calango:['CALANGO','CE','',3,['cleber felix','cleber']], marcus:['MARCUS','','',3,[]], edgar:['EDGAR','','',3,[]], danilo:['DANILO','','',3,['danilo dh']],
+    mickey:['MICKEY','BA','',3,['gledson','gledson marcio']], david:['DAVID','','PE',2,[]], fabricio:['FABRICIO','','',3,[]],
+    calango:['CALANGO','CE','',3,['cleber felix','cleber']], marcus:['MARCUS','','',3,[]], edgar:['EDGAR','','',3,[]], danilo:['DANILO','RJ','',3,['danilo dh']],
     matheus:['MATHEUS','PA','',3,[]], massimo:['MASSIMO','PA','',3,['massimo douglas']], edinson:['EDINSON','','CO',2,[]], gabriel:['GABRIEL','','',3,['gab']],
-    thiago:['THIAGO','','',3,['thiago tht']], pedro:['PEDRO','RJ','',3,['pedrin']], marcos:['MARCOS','SP','',3,['marcos mf']], erasmo:['ERASMO','SP','',3,[]],
-    texugo:['TEXUGO','ES','',3,['davi','david','davizinho','nato','jogador nato','lord']]
+    thiago:['THIAGO','','',3,['thiago tht']], pedro:['PEDRINHO','RJ','',3,['pedrin']], marcos:['MARCOS','SP','',3,['marcos mf']], erasmo:['ERASMO','SP','',3,[]],
+    texugo:['TEXUGO','ES','',2,['davi','davizinho','nato','jogador nato','lord']]
   },
   /* [ano (0 = lista sem título), "campeonato:quem|..." ] */
   listas:[
-    [2020,'World Cup:mickey|Taça Ouro:mickey|Champions League:texugo|Brasileirão:fabricio|Copa do Brasil:mickey|Super Copa:mickey|Sul-Americana:calango|Libertadores:mickey|Recopa:mickey|Eurocopa:fabricio|Mundial:mickey'],
+    [2020,'World Cup:mickey|Taça Ouro:mickey|Champions League:david|Brasileirão:fabricio|Copa do Brasil:mickey|Super Copa:mickey|Sul-Americana:calango|Libertadores:mickey|Recopa:mickey|Eurocopa:fabricio|Mundial:mickey'],
     [2021,'World Cup:mickey|Taça Ouro:marcus|Champions League:mickey|Asian League:edgar|Estaduais:marcus|Copa Mark:mickey|Copa do Brasil:mickey|Copa América:danilo|Edição Especial:fabricio|Brasileirão:mickey|Super Copa:mickey|Eurocopa:fabricio|Taça Galfano:matheus*|Sul-Americana:massimo*|Taça Allejo:edgar*|Copa das Confederações:mickey|Copa das Nações Africanas:fabricio|Copa Falcon Brasil:mickey|Libertadores:mickey|Recopa:mickey|Olimpíadas:mickey|Taça de Prata:edinson*|Euro League:massimo|Super Copa da UEFA:mickey|Brasileirão A:massimo|Brasileirão B:gabriel|Copa ZAP:mickey|Mundial:mickey|Copa WhatsApp 1:mickey*|Copa WhatsApp 2:danilo*|Copa WhatsApp 3:mickey*|Copa WhatsApp 4:mickey*|Copa WhatsApp 5:massimo*|Copa WhatsApp 6:danilo*|Copa WhatsApp 7:massimo*|Copa WhatsApp 8:massimo*|Copa WhatsApp 9:massimo*|Copa WhatsApp 10:massimo*|Copa WhatsApp 10:mickey*|Copa WhatsApp 11:massimo'],
     [2022,'World Cup:danilo|Copa das Nações Africanas:danilo|Champions League:mickey|Euro League:danilo*|Super Copa da UEFA:danilo|Taça Galfano:thiago*|Copa Facebook:pedro*|Copa do Brasil:danilo|Copa ZAP 1/2:mickey|Taça Allejo:mickey|Libertadores:massimo|Sul-Americana:edgar*|Recopa:massimo|Eurocopa:mickey|Taça Jules Rimet:massimo|Super Clássico:mickey|Master League:massimo|Conference League:marcos*|Copa das Confederações:mickey|Super Clássico da Europa:massimo|Copa do Mundo Qatar:mickey|Mundial:massimo'],
     [0,'World Cup:massimo|Estaduais:massimo|Champions League:massimo|Euro League:calango*|Super Copa da UEFA:massimo|Copa das Nações Africanas:erasmo|Libertadores:mickey|Sul-Americana:erasmo*|Recopa:mickey|Copa do Brasil:massimo|Vale Tudo:massimo|Copa América:marcos|Taça Allejo:mickey|Olimpíadas:erasmo|KONAMI CUP:mickey|Copa Falcon Brasil A:mickey|Copa Falcon Brasil B:edinson|Taça Galfano:matheus*|Eurocopa:massimo|Super Copa:massimo|Brasileirão A:danilo|Brasileirão B:matheus|Copa ZAP:massimo'],
-    [2024,'Copa do Mundo:danilo|Estaduais:massimo|Série A:danilo|Série B:texugo|Copa ZAP:matheus|Copa das Nações Africanas:fabricio|Libertadores:marcos|Sul-Americana:edinson|Recopa:edinson|Copa América:erasmo|Liga das Nações:massimo|Copa do Brasil:mickey|Copa Falcon Brasil:mickey|Taça Murillo:texugo|Champions League:massimo|Euro League:texugo|Super Copa da UEFA:massimo|Taça Allejo:massimo|Taça Galfano:texugo']
+    [2024,'Copa do Mundo:danilo|Estaduais:massimo|Série A:danilo|Série B:texugo|Copa ZAP:matheus|Copa das Nações Africanas:fabricio|Libertadores:marcos|Sul-Americana:edinson|Recopa:edinson|Copa América:erasmo|Liga das Nações:massimo|Copa do Brasil:mickey|Copa Falcon Brasil:mickey|Taça Murillo:texugo|Champions League:massimo|Euro League:texugo|Super Copa da UEFA:massimo|Taça Allejo:massimo|Taça Galfano:david']
   ]
 };
 /* Regra das classes: A = lista abaixo; C = copas ZAP/WhatsApp; B = todo o resto */
@@ -3357,8 +3362,8 @@ function campeoesItens(anoSem){
 }
 function campeoesFeito(){ return vals(S.leagues).some(function(l){ return (l.titles||[]).some(function(x){ return /^h-/.test(x.id); }); }); }
 function campeoesCard(){
-  if (campeoesFeito()) return correcaoCard();
-  return '<div class="card"><div class="sec">Campeões antigos para registrar</div><h3>🏅 Campeões 2020 a 2025</h3><p class="sub">'+campeoesItens(2025).length+' títulos sem tabela, na ISS WORLD CUP, já com as classes A, B e C. Aparece só para o ADM e some depois de registrado.</p><button class="pri full" data-act="campeoes">📥 Registrar</button></div>';
+  if (campeoesFeito()) return '';
+  return '<div class="card premio"><div class="sec">Campeões antigos para registrar</div><h3>🏅 Campeões 2020 a 2025</h3><p class="sub">'+campeoesItens(2025).length+' títulos sem tabela, já com as classes A, B e C. <b>Os pontos só entram no Ranking Global depois de registrar.</b></p><button class="pri full" data-act="campeoes">📥 Registrar</button></div>';
 }
 /* quem já está cadastrado: mesmo nome; o estado/país decide quando há mais de um */
 function campeaoAchar(k, lid){
@@ -3366,7 +3371,7 @@ function campeaoAchar(k, lid){
   var membros={}; if (S.leagues[lid]) membersOf(S.leagues[lid]).forEach(function(i){ membros[i]=1; });
   for (var i=0;i<nomes.length;i++){
     var l=vals(S.players).filter(function(z){ return norm(z.name)===nomes[i]; });
-    if (k==='pedro') l=l.filter(function(z){ return z.uf==='RJ'; });   /* outro Pedro não serve */
+    l=l.filter(function(z){ return origemServe(z,k); });   /* outro Pedro, Danilo ou David não serve */
     if (!l.length) continue;
     var certos=l.filter(function(z){ return (q[1] && z.uf===q[1]) || (q[2] && z.cc===q[2]); });
     var c=(certos.length?certos:l).slice().sort(function(a,b){ return (!!membros[b.id]-!!membros[a.id]) || ((b.active!==false)-(a.active!==false)); });
@@ -3374,7 +3379,7 @@ function campeaoAchar(k, lid){
   }
   /* cadastrado com sobrenome: vale o primeiro nome, mas pede para conferir */
   if (k!=='marcus'){
-    var p=vals(S.players).filter(function(z){ return nomes.indexOf(norm(z.name).split(/\s+/)[0])>=0 && (k!=='pedro' || z.uf==='RJ'); });
+    var p=vals(S.players).filter(function(z){ return nomes.indexOf(norm(z.name).split(/\s+/)[0])>=0 && origemServe(z,k); });
     if (p.length) return {id:p[0].id, varios:p.length>1, conferir:true};
   }
   return {id:'', varios:false};
@@ -3388,7 +3393,7 @@ function campeoesAbrir(){
   var achados=0, faltam=[];
   var linhas=chaves.map(function(k){
     var q=CAMPEOES.quem[k], a=campeaoAchar(k,liga?liga.id:''), n=itens.filter(function(x){ return x.quem===k; }).length;
-    var criar=k==='marcus'||k==='pedro', val=a.id||(criar?'+':''); if (a.id) achados++; else if (!criar) faltam.push(q[0]);
+    var criar=CERTOS.indexOf(k)>=0, val=a.id||(criar?'+':''); if (a.id) achados++; else if (!criar) faltam.push(q[0]);
     return '<div class="quem"><label><b>'+h(q[0])+'</b> · '+n+(n===1?' título':' títulos')+(a.varios?' · ⚠️ há mais de um com esse nome':a.conferir?' · ⚠️ confira':'')+'</label>'+
       '<select data-cp="'+k+'">'+opts([['','— escolha o jogador —'],['+','➕ Cadastrar novo']].concat(todos.map(function(z){ return [z.id,fullNick(z)]; })),val)+'</select>'+
       '<div class="two" data-novo="'+k+'"'+(val==='+'?'':' hidden')+'><select data-co="'+k+'">'+opts(origens,q[2]?'cc:'+q[2]:q[1])+'</select><select data-ct="'+k+'">'+opts(TOPS,q[3])+'</select></div></div>';
@@ -3421,6 +3426,7 @@ function campeoesAbrir(){
 }
 function campeoesGravar(lid, anoSem, quem){
   if (campeoesFeito()) return toast('Esses campeões já estão registrados.');
+  UI.consertou=true;
   var novos={}, ids={};
   Object.keys(quem).forEach(function(k){
     var x=quem[k];
@@ -3438,6 +3444,7 @@ function campeoesGravar(lid, anoSem, quem){
   (Object.keys(novos).length?DB.updateMany('players',novos):Promise.resolve())
     .then(function(){ return DB.update('leagues',lid,function(g){ if (!g) return null; var ja={}; (g.titles||[]).forEach(function(t){ ja[t.id]=1; }); g.titles=(g.titles||[]).concat(lista.filter(function(t){ return !ja[t.id]; })); }); })
     .then(function(){ _lv=null; return joinLeague(lid,Object.keys(ids).map(function(k){ return ids[k]; })); })
+    .then(marcarCerto)
     .then(function(){ go('/classes/'+lid); toast(lista.length+' títulos registrados! Colocando os troféus...'); return aplicarTrofeusLib(); })
     .then(function(){ toast(lista.length+' títulos e troféus prontos!'); })
     .catch(function(e){ toast('Não salvou: '+e.message); });
@@ -3484,35 +3491,53 @@ function libBotao(){
   return '<button class="pri full" data-act="trlib">📥 Colocar os '+n+' troféus recortados</button>';
 }
 
-/* ---------- conserto de quem já registrou antes: David é o TEXUGO, o Pedro é o do RJ e MARCUS não é MARCOS ---------- */
-var NOMECERTO={texugo:'TEXUGO',pedro:'PEDRO - RJ',marcus:'MARCUS'};
-var CORRIGIR={'h-2020-2':'texugo','h-2024-18':'texugo','h-2022-6':'pedro','h-2021-1':'marcus','h-2021-4':'marcus'};
-function ehQuem(p,k){ return !!p && norm(p.name).split(/\s+/)[0]===k && (k!=='pedro' || p.uf==='RJ'); }
-function correcoes(){
+/* ---------- conserto sozinho para quem registrou numa versão anterior ---------- */
+var CERTOS=['marcus','pedro','danilo','david'];
+function origemServe(p,k){ return k==='pedro'||k==='danilo' ? p.uf==='RJ' : k==='david' ? p.cc==='PE' : true; }
+function ehQuem(p,k){ if (!p || !origemServe(p,k)) return false; var q=CAMPEOES.quem[k]; return [q[0]].concat(k==='pedro'?q[4]:[]).map(norm).indexOf(norm(p.name).split(/\s+/)[0])>=0; }
+function marcarCerto(){ return save('banners','cfg_campeoes2',function(){ return {cfg:1,at:Date.now()}; }); }
+/* títulos registrados que estão sem classe ou com a pessoa errada */
+function pendencias(){
+  var quem={}; campeoesItens(2025).forEach(function(x){ quem[x.id]=x.quem; });
   var out=[];
-  vals(S.leagues).forEach(function(l){ (l.titles||[]).forEach(function(x){ var k=CORRIGIR[x.id]; if (k && !ehQuem(S.players[x.pid],k)) out.push({lid:l.id,id:x.id,k:k,name:x.name,ano:x.ano,pid:x.pid}); }); });
+  vals(S.leagues).forEach(function(l){ (l.titles||[]).forEach(function(x){
+    if (!/^h-/.test(x.id)) return;
+    var k=quem[x.id], troca=CERTOS.indexOf(k)>=0 && !ehQuem(S.players[x.pid],k);
+    if (troca || !x.cat) out.push({lid:l.id,id:x.id,k:troca?k:'',name:x.name});
+  }); });
   return out;
 }
-function correcaoCard(){
-  var l=correcoes(); if (!l.length) return '';
-  return '<div class="card premio"><div class="sec">Correção de jogador</div>'+l.map(function(x){ return '<div class="row match"><div class="grow"><b>'+h(x.name)+' '+x.ano+'</b><div class="sub">'+h(pname(x.pid))+' → '+NOMECERTO[x.k]+'</div></div></div>'; }).join('')+'<button class="pri full" data-act="corrigir">✔ Corrigir</button></div>';
-}
-function corrigirTitulos(confirmado){
-  var l=correcoes(); if (!l.length) return;
-  if (confirmado!==true && l.some(function(x){ return x.k==='marcus'; }) && !vals(S.players).some(function(p){ return ehQuem(p,'marcus'); }))
-    return ask('<b>MARCUS</b> vai ser salvo <b>sem estado e sem país</b>. Quer mesmo salvar assim?',function(){ corrigirTitulos(true); },'Salvar assim');
-  var ids={}, novos={};
+function consertarCampeoes(semMarcus){
+  if (!isAdm() || (UI.consertou && semMarcus===undefined) || S.banners.cfg_campeoes2 || !campeoesFeito()) return;
+  UI.consertou=true;
+  var l=pendencias(), ids={}, grava={};
+  /* MARCUS sem estado só é criado com a confirmação */
+  if (semMarcus===undefined && l.some(function(x){ return x.k==='marcus'; }) && !vals(S.players).some(function(p){ return ehQuem(p,'marcus'); })){
+    return ask('<b>MARCUS</b> vai ser salvo <b>sem estado e sem país</b>. Quer mesmo salvar assim?',function(){ consertarCampeoes(false); },'Salvar assim');
+  }
   l.forEach(function(x){
-    if (ids[x.k]) return;
-    var q=CAMPEOES.quem[x.k], c=vals(S.players).filter(function(p){ return ehQuem(p,x.k); }).sort(function(a,b){ return (b.uf===q[1])-(a.uf===q[1]); })[0];
-    if (c){ ids[x.k]=c.id; return; }
-    var o={id:uid('p'), name:q[0], uf:q[1], cc:'', top:q[3], active:true, fan:''}; ids[x.k]=o.id; novos[o.id]=function(cur){ return cur||o; };
+    var k=x.k; if (!k || ids[k]) return;
+    var c=vals(S.players).filter(function(p){ return ehQuem(p,k); }).sort(function(a,b){ return (b.active!==false)-(a.active!==false); })[0];
+    if (c){ ids[k]=c.id; if (k==='david' && !(c.top<=2)) grava[c.id]=function(cur){ if (cur) cur.top=2; return cur; }; return; }
+    var q=CAMPEOES.quem[k];
+    /* o DAVID que foi criado sem país vira o peruano */
+    var solto=k==='david' && vals(S.players).filter(function(p){ return norm(p.name)==='david' && !p.uf && !p.cc; })[0];
+    if (solto){ ids[k]=solto.id; grava[solto.id]=function(cur){ if (cur){ cur.cc='PE'; cur.top=2; } return cur; }; return; }
+    var o={id:uid('p'), name:q[0], uf:q[1], cc:q[2], top:q[3], active:true, fan:''}; ids[k]=o.id; grava[o.id]=function(cur){ return cur||o; };
   });
-  (Object.keys(novos).length?DB.updateMany('players',novos):Promise.resolve())
-    .then(function(){ return mudarTitulos(l,function(t){ t.pid=ids[CORRIGIR[t.id]]; }); })
-    .then(function(){ var por={}; l.forEach(function(x){ (por[x.lid]=por[x.lid]||{})[ids[x.k]]=1; }); return Object.keys(por).reduce(function(p,lid){ return p.then(function(){ return joinLeague(lid,Object.keys(por[lid])); }); }, Promise.resolve()); })
-    .then(function(){ _lv=null; render(); toast('Corrigido!'); })
-    .catch(function(e){ toast('Não salvou: '+e.message); });
+  var porLiga={}; l.forEach(function(x){ (porLiga[x.lid]=porLiga[x.lid]||{})[x.id]=x; });
+  (Object.keys(grava).length?DB.updateMany('players',grava):Promise.resolve())
+    .then(function(){ return Object.keys(porLiga).reduce(function(p,lid){ return p.then(function(){
+      return save('leagues',lid,function(g){ if (!g) return null; (g.titles||[]).forEach(function(t){
+        var x=porLiga[lid][t.id]; if (!x) return;
+        if (x.k && ids[x.k]) t.pid=ids[x.k];
+        if (!t.cat) t.cat=campeaoClasse(t.name);
+      }); }).then(function(){ return joinLeague(lid,Object.keys(porLiga[lid]).map(function(i){ return ids[porLiga[lid][i].k]; }).filter(function(v,i,a){ return v && a.indexOf(v)===i; })); });
+    }); }, Promise.resolve()); })
+    .then(function(){ return libFalta()===TROFEUS_LIB.length ? aplicarTrofeusLib() : null; })
+    .then(marcarCerto)
+    .then(function(){ _lv=null; render(); if (l.length) toast('Campeões acertados e pontos no Ranking Global!'); })
+    .catch(function(e){ UI.consertou=false; toast('Não salvou: '+e.message); });
 }
 
 /* Prêmios anuais (31/01/2027 e depois todo 1º de janeiro): Bola de Ouro (1º do Ranking Global) e Chuteira de Ouro (mais gols no Ranking Global).
